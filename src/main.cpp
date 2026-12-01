@@ -651,15 +651,22 @@ void loop() {
   // IMPORTANT: Essas condições vão desligar as bombas imediatamente quando dependendo do nível dos tanques
   // a etapa de verificação de nível fica obsoleta nesse caso
   // Tanque armazenamento
-  if (tanqueArmazenamento.isNivelBaixo() || tanqueAtivos.isNivelAlto()) {                     // (TAR.1) Se armazenamento nível baixo ou ativos nível alto
-    Serial.println(tanqueArmazenamento.isNivelBaixo()                                         //
-                       ? "\n[main - loop] Armazenamento em nível baixo. Desativando PM1"      //
-                       : "\n[main - loop] Tanque de Ativos em nível alto. Desativando PM1");  //
-    tanqueArmazenamento.desligaAtuador(0);                                                    // Desliga bomba PM1
+  if (tanqueArmazenamento.isAtuadorLigado(0) && (tanqueArmazenamento.isNivelBaixo() || tanqueAtivos.isNivelAlto())) {  // (TAR.1) Se armazenamento nível baixo ou ativos nível alto
+    Serial.println(tanqueArmazenamento.isNivelBaixo()                                                                  //
+                       ? "\n[main - loop] Armazenamento em nível baixo. Desativando PM1"                               //
+                       : "\n[main - loop] Tanque de Ativos em nível alto. Desativando PM1");                           //
+    tanqueArmazenamento.desligaAtuador(0);                                                                             // Desliga bomba PM1
   }
 
   // Tanque ativos
-  if (tanqueAtivos.isNivelBaixo()) {                                                           // (TA.1) Ativos em nível baixo
+  if ((tanqueAtivos.isNivelBaixo()) &&
+      (tanqueAtivos.isAtuadorLigado(0) ||
+       tanqueAtivos.isAtuadorLigado(1) ||
+       tanqueAtivos.isAtuadorLigado(2) ||
+       tanqueAtivos.isAtuadorLigado(3) ||
+       tanqueAtivos.isAtuadorLigado(4) ||
+       tanqueAtivos.isAtuadorLigado(5) ||
+       tanqueAtivos.isAtuadorLigado(6))) {                                                     // (TA.1) Ativos em nível baixo
     Serial.println("\n[main - loop] Tanque de Ativos em nível baixo. Desativando atuadores");  //
     tanqueAtivos.desligaAtuador(0);                                                            // Desliga bomba PM2
     tanqueAtivos.desligaAtuador(1);                                                            // Desliga mexedor
@@ -671,17 +678,21 @@ void loop() {
   }
 
   // Tanque Final
-  if (tanqueFinal.isNivelBaixo()) {                                                        // (TF.1) Se tanque final nível baixo
+  if ((tanqueFinal.isNivelBaixo()) &&
+      (tanqueFinal.isAtuadorLigado(0) ||
+       tanqueFinal.isAtuadorLigado(1))) {                                                  // (TF.1) Se tanque final nível baixo
     Serial.println("\n[main - loop] Tanque Final em nível baixo. Desativando atuadores");  //
     tanqueFinal.desligaAtuador(0);                                                         // Desliga mexedor
     tanqueFinal.desligaAtuador(1);                                                         // Desliga lampada UV
   }
 
   // Tanque Efluentes
-  if (tanqueEfluentes.isNivelAlto() && !tanqueArmazenamento.isNivelAlto()) {               // (TE.1) Se tanque de efluentes nível alto e tanque de armazenamento não nível alto
-    Serial.println("\n[main - loop] Efluentes em nível alto. Ativando PM3");               //
-    tanqueEfluentes.ligaAtuador(0);                                                        // Aciona PM3
-  } else if (tanqueEfluentes.isNivelBaixo() || tanqueArmazenamento.isNivelAlto()) {        // (TE.2) Se tanque de armazenamento nível alto || efluentes baixo
+  if ((!tanqueEfluentes.isAtuadorLigado(0)) &&
+      (tanqueEfluentes.isNivelAlto() && !tanqueArmazenamento.isNivelAlto())) {  // (TE.1) Se tanque de efluentes nível alto e tanque de armazenamento não nível alto
+    Serial.println("\n[main - loop] Efluentes em nível alto. Ativando PM3");    //
+    tanqueEfluentes.ligaAtuador(0);                                             // Aciona PM3
+  } else if ((tanqueEfluentes.isAtuadorLigado(0)) &&
+             (tanqueEfluentes.isNivelBaixo() || tanqueArmazenamento.isNivelAlto())) {      // (TE.2) Se tanque de armazenamento nível alto || efluentes baixo
     Serial.println(tanqueEfluentes.isNivelBaixo()                                          //
                        ? "\n[main - loop] Efluentes em nível baixo. Desativando PM3"       //
                        : "\n[main - loop] Armazenamento em nível alto. Desativando PM3");  //
