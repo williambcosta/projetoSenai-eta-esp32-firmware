@@ -16,11 +16,8 @@
 #include "SensorTemperatura.h"
 
 // Construtor do objeto. Configura e inicia a comunicação com o sensor.
-SensorTemperatura::SensorTemperatura(uint8_t pinoOneWire) {
-  oneWire = OneWire(pinoOneWire);
-  sensor = DallasTemperature(&oneWire);
-  sensor.begin();
-  sensor.setWaitForConversion(false);  // Configura o sensor para não esperar a conversão desabilitando o delay bloqueante de conversão
+SensorTemperatura::SensorTemperatura(uint8_t pino) {
+  pinoOneWire = pino;  // Configura o pino do barramento OneWire
 }
 
 // Retorna a temperatura em  graus Celsios
@@ -35,4 +32,11 @@ float SensorTemperatura::getTemperatura() {
   }
 
   return temperatura;
+}
+
+void SensorTemperatura::begin() {
+  oneWire = OneWire(pinoOneWire);
+  sensor = DallasTemperature(&oneWire);
+  sensor.begin();
+  sensor.setWaitForConversion(false);  // Configura o sensor para não esperar a conversão desabilitando o delay bloqueante de conversão
 }

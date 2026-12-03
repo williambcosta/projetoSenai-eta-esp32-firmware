@@ -186,6 +186,11 @@ void setup() {
   ShiftRegister::Instance().setAutoAtualizacao(true);
   ShiftRegister::Instance().atualizarSaidas();
 
+  // Inicializa os sensores de temperatura
+  tempArmaz.begin();
+  tempAtiv.begin();
+  tempFinal.begin();
+
   // Inicializa os tanques
   tanqueArmazenamento.begin();
   tanqueAtivos.begin();

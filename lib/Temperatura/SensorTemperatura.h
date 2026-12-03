@@ -11,11 +11,14 @@ class SensorTemperatura {
   DallasTemperature sensor;
   DeviceAddress enderecoSensor = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
 
+  uint8_t pinoOneWire;  // Pino do barramento OneWire
+
   float temperatura = -999.9;  // Inicia com valor padrão.
 
  public:
-  SensorTemperatura(uint8_t pinoOneWire);
+  SensorTemperatura(uint8_t pino);
   float getTemperatura();
+  void begin();
 };
 
 #endif
