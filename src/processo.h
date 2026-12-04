@@ -18,7 +18,7 @@ struct Processo {
     }
   }
 
-  ModoOperacao modoOperacao = ModoOperacao::Automatico;  // Armazena o modo de operação atual do processo
+  ModoOperacao modoOperacao = ModoOperacao::Emergencia;  // Armazena o modo de operação atual do processo
 
   // Enumeração para representar as etapas do processo de tratamento de água
   enum class Etapa {
