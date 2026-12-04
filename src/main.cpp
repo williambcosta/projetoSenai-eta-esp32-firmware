@@ -22,10 +22,10 @@
 /***** Entradas Analógicas *****/
 // Sensores de turbidez
 #define PIN_TBDZ_ATIVOS 34  // Pino do sensor de turbidez da água inicial
-#define PIN_TBDZ_FINAL 35   // Pino do sensor de turbidez da água final
+#define PIN_TBDZ_FINAL 36   // Pino do sensor de turbidez da água final
 
 // Sensores de pH
-#define PIN_PH_ATIVOS 36  // Pino do sensor de pH da água tratada
+#define PIN_PH_ATIVOS 35  // Pino do sensor de pH da água tratada
 #define PIN_PH_FINAL 39   // Pino do sensor de pH da água final
 
 /***** Entradas Digitais *****/
@@ -129,17 +129,18 @@ TanqueTratamento tanqueFinal = TanqueTratamento(tempFinal, phFinal, ntuFinal, sa
 bool forcarReenvio = false;  // Indica se os alertas devem ser reenviados
 
 // Parâmetros de tempo (em milisegundos)
-int tempoDeVerificacao = 1000;         // Tempo para verificar o nível dos tanques
-int tempoDosagemCoagulante = 5000;     // Tempo total de dosagem do coagulante
-int tempoDosagemAlcalinizante = 5000;  // Tempo de dosagem do alcalinizante
-int tempoDosagemSanitizante = 5000;    // Tempo de dosagem do sanitizante
-int tempoPausaDosagem = 5000;          // Tempo que determina quando a dosagem será pausada para homogeneizar os quimicos com a agua
-int tempoHomogeneizacao = 5000;        // Tempo após dosagem de quimica para homogeneização da agua antes de nova medição de parâmetros
-int tempoDescargaEfluentes = 30000;    // Tempo que a bomba de transferencia do tanque de ativos fica ligada ao esvaziar o decantado para o tanque de efluentes
-int tempoCoagulacao = 300000;          // Tempo de espera para que a coagulação aconteça
-int tempoTratamentoUv = 300000;        // Tempo mínimo de espera para que o tratamento UV seja efetivo
-int tempoUpdate = 2000;                // Tempo de atualização da telemetria enviada ao broker MQTT
-int tempoReinicio = 5000;              // Tempo de espera para que o ciclo seja reiniciado após a finalização
+int tempoDeVerificacao = 10;            // Tempo para verificar o nível dos tanques
+int tempoDosagemCoagulante = 10000;     // Tempo total de dosagem do coagulante
+int tempoDosagemAlcalinizante = 10000;  // Tempo de dosagem do alcalinizante
+int tempoDosagemSanitizante = 10000;    // Tempo de dosagem do sanitizante
+int tempoPausaDosagem = 5000;           // Tempo que determina quando a dosagem será pausada para homogeneizar os quimicos com a agua
+int tempoHomogeneizacao = 5000;         // Tempo após dosagem de quimica para homogeneização da agua antes de nova medição de parâmetros
+int tempoDescargaEfluentes = 10000;     // Tempo que a bomba de transferencia do tanque de ativos fica ligada ao esvaziar o decantado para o tanque de efluentes
+int tempoCoagulacao = 30000;           // Tempo de espera para que a coagulação aconteça
+int tempoTratamentoUv = 30000;         // Tempo mínimo de espera para que o tratamento UV seja efetivo
+int tempoUpdate = 1000;                 // Tempo de atualização da telemetria enviada ao broker MQTT
+int tempoReinicio = 5000;               // Tempo de espera para que o ciclo seja reiniciado após a finalização
+int tempoEmPausaVerificacaoPh = 0;      // Variável que acumula o tempo de dosagem do coagulante caso a dosagem seja pausada para homogeneização da água
 
 // Temporizadores
 unsigned long dtDosagemCoagulante = 0;     // Tempo percorrido de dosagem de coagulante
@@ -395,7 +396,7 @@ void loop() {
     }
 
     // Turbidez //
-    if (tanqueFinal.getTurbidez() >= 5.0f) {
+    if (tanqueFinal.getTurbidez() >= 100.0f) {
       mqtt.ativarAlerta(12);
     }
 
@@ -804,6 +805,7 @@ void loop() {
     /* ----- Processo Tanque Armazenamento ----- */
     if (processo.etapaAtual == Processo::Etapa::Inicial) {             // Tanque de armazenamento Enchendo
       if (tanqueArmazenamento.isNivelAlto()) {                         // (1.1) Se tanque de armazenamento em nível alto
+        tempoEmPausaVerificacaoPh = 0;                                 // Reinicia o temporizador de verificação'
         dtArmazenamento = millis();                                    // Atualiza variável auxiliar com o tempo atual em milissegundos
         processo.etapaAtual = Processo::Etapa::VerificNivelAltoArmaz;  // (-> 1.1) Muda a etapa do processo para "VerificNivelAltoArmaz"
       }
@@ -811,7 +813,7 @@ void loop() {
 
     if (processo.etapaAtual == Processo::Etapa::VerificNivelAltoArmaz) {  // Verificando nível do tanque de armazenamento
       if (tanqueArmazenamento.isNivelAlto()) {                            // (1.1) Se nível alto tanque de armazenamento
-        if (millis() - dtArmazenamento >= tempoDeVerificacao) {           // (1.2) Verifica se o tempo de verificação foi atingido desde o último acionamento
+        if ((millis() - dtArmazenamento) >= tempoDeVerificacao) {         // (1.2) Verifica se o tempo de verificação foi atingido desde o último acionamento
           tanqueArmazenamento.ligaAtuador(0);                             // (1.2)Liga a bomba PM1 para transferir água para o tanque de ativos
           processo.etapaAtual = Processo::Etapa::EsvaziandoTqArmaz;       // (-> 1.2) Muda a etapa do processo para "EsvaziandoTqArmaz"
         }
@@ -827,7 +829,7 @@ void loop() {
 
     if (processo.etapaAtual == Processo::Etapa::VerificTransferenciaAtivos) {  // Verificando nível do tanque de ativos
       if (tanqueArmazenamento.isNivelBaixo() || tanqueAtivos.isNivelAlto()) {  // (1.3) Se nível baixo armazenamento ou nivel alto tanque de ativos
-        if (millis() - dtArmazenamento >= tempoDeVerificacao) {                // (2.1) Verifica se o tempo de verificação foi atingido desde o último acionamento
+        if ((millis() - dtArmazenamento) >= tempoDeVerificacao) {              // (2.1) Verifica se o tempo de verificação foi atingido desde o último acionamento
           tanqueArmazenamento.desligaAtuador(0);                               // (2.1) Desliga a bomba PM1 para interromper a transferência de água para o tanque de ativos
 
           if (!tanqueAtivos.isNivelAlto()) {                           // (2.2) Se o tanque de ativos ainda não estiver cheio
@@ -847,23 +849,24 @@ void loop() {
       tanqueAtivos.ligaAtuador(2);                                    // (3.1) Liga o dosador do coagulante
 
       // Se o resto do (tempo atual menos a ultima atualização) dividido pelo tempo de pausa for == a 1, significa que se passou o tempo definido desde a ultima verificação
-      if ((millis() - dtPausaDosagem) >= tempoPausaDosagem) {         // (3.2) Após dosar uma pequena quantidade de coagulante
+      if ((millis() - dtPausaDosagem) >= tempoPausaDosagem) {  // (3.2) Após dosar uma pequena quantidade de coagulante
+        tempoEmPausaVerificacaoPh += tempoHomogeneizacao;
         tanqueAtivos.desligaAtuador(2);                               // (3.3) Desliga o dosador de coagulante
         processo.controleEtapa = Processo::Etapa::DosandoCoagulante;  // (3.4) Atualiza o controle do processo como DosandoCoagulante garantindo o retorno para a dosagem de coagulante caso necessário
 
-        if ((millis() - dtDosagemCoagulante) >= tempoDosagemCoagulante) {  // (3.5) Se o tempo total de dosagem do coagulante for alcançado
-          processo.controleEtapa = Processo::Etapa::PreparaCoagulacao;     // (3.6) Atualiza controle de etapa do processo
+        if ((millis() - dtDosagemCoagulante) >= tempoDosagemCoagulante + tempoEmPausaVerificacaoPh) {  // (3.5) Se o tempo total de dosagem do coagulante for alcançado
+          processo.controleEtapa = Processo::Etapa::PreparaCoagulacao;                                 // (3.6) Atualiza controle de etapa do processo
         }
 
         dtHomogeneizacao = millis();                           // (3.7) Atualiza temporizador de Homogeneizacao
-        dtPausaDosagem = millis();                             // (3.7) Atualiza temporizador de pausa da dosagem do coagulante
         processo.etapaAtual = Processo::Etapa::VerificandoPh;  // (-> 3.7) Muda a etapa do processo para "VerificaPH"
       }
     }
 
-    if (processo.etapaAtual == Processo::Etapa::VerificandoPh) {  // Verificando o pH após a dosagem de quimicos
-      if (millis() - dtHomogeneizacao >= tempoHomogeneizacao) {   // (4.1) Se o tempo de homogeneização concluido
+    if (processo.etapaAtual == Processo::Etapa::VerificandoPh) {   // Verificando o pH após a dosagem de quimicos
+      if ((millis() - dtHomogeneizacao) >= tempoHomogeneizacao) {  // (4.1) Se o tempo de homogeneização concluido
         float ph = tanqueAtivos.getPH();
+        dtPausaDosagem = millis();  // (4.7) Atualiza temporizador de dosagem do coagulante
 
         if (ph < (6.0f + histerese)) {                                         // (4.2) Se o ph da agua estiver muito ácido
           dtDosagemAlcalinizante = millis();                                   // (4.2) Atualiza o temporizador de dosagem do alcalinizante
@@ -874,7 +877,6 @@ void loop() {
             dtCoagulacao = millis();                                           // (4.6) Atualiza temporizador de coagulação
           }
         } else if (ph > alvoPhCoagulante + histerese) {                 // (4.7) Se pH alcalino
-          dtPausaDosagem = millis();                                    // (4.7) Atualiza temporizador de dosagem do coagulante
           processo.controleEtapa = Processo::Etapa::DosandoCoagulante;  // (4.7) Atualiza controle do processo indicando a proxima etapa como DosandoCoagulante
         }
 
@@ -887,6 +889,7 @@ void loop() {
 
       if (((millis() - dtDosagemAlcalinizante) >= tempoDosagemAlcalinizante)) {  // (5.2) Após dosar uma pequena quantidade de alcalinizante
         tanqueAtivos.desligaAtuador(3);                                          // (5.3) Desliga DM2
+        dtHomogeneizacao = millis();                                             // (5.4) Atualiza o temporizador de homogeneização
         processo.controleEtapa = Processo::Etapa::DosandoCoagulante;             // (5.4) Atualiza o controle do processo para voltar a etapa de dosagem de coagulante após verificar pH
         processo.etapaAtual = Processo::Etapa::VerificandoPh;                    // (-> 5.4) Muda a etapa do processo para VerificandoPh
       }
@@ -894,7 +897,7 @@ void loop() {
 
     /* Preparo para Coagulação */
     if (processo.etapaAtual == Processo::Etapa::PreparaCoagulacao) {  // Inicio da coagulação
-      if (millis() - dtCoagulacao >= tempoHomogeneizacao) {           // (6.1) Mantém o agitador ligado pelo tempo definido para homogeneização
+      if ((millis() - dtCoagulacao) >= tempoHomogeneizacao) {         // (6.1) Mantém o agitador ligado pelo tempo definido para homogeneização
         dtCoagulacao = millis();                                      // (6.2) Atualiza o tempo atual em milissegundos
         tanqueAtivos.desligaAtuador(1);                               // (6.3) Desliga o mexedor RM1 para aguardar a coagulação dos sólidos
         processo.etapaAtual = Processo::Etapa::Decantacao;            // (-> 6.4) Muda a etapa do processo para "Coagulação"
@@ -903,7 +906,7 @@ void loop() {
 
     /* Coagulação */
     if (processo.etapaAtual == Processo::Etapa::Decantacao) {                 // Aguardando coagulação dos sólidos
-      if (millis() - dtCoagulacao >= tempoCoagulacao) {                       // (7.1) Aguarda o tempo determinado de coagulação antes de seguir com o processo
+      if ((millis() - dtCoagulacao) >= tempoCoagulacao) {                     // (7.1) Aguarda o tempo determinado de coagulação antes de seguir com o processo
         tanqueAtivos.ligaAtuador(5);                                          // (7.2) Aciona SV1
         dtDescargaEfluentes = millis();                                       // (7.3) Atualiza o temporizador de descarga de efluentes
         processo.etapaAtual = Processo::Etapa::PreparandoLibercaoSedimentos;  // (-> 7.3) Muda a etapa do processo para "PreparandoLibercaoSedimentos
@@ -912,7 +915,7 @@ void loop() {
 
     /* Efluentes */
     if (processo.etapaAtual == Processo::Etapa::PreparandoLibercaoSedimentos) {
-      if (millis() - dtDescargaEfluentes >= tempoDeVerificacao) {    // (7.6) Aguarda tempo de transferencia
+      if ((millis() - dtDescargaEfluentes) >= tempoDeVerificacao) {  // (7.6) Aguarda tempo de transferencia
         tanqueAtivos.ligaAtuador(0);                                 // (7.5) Liga bomba de transferencia
         dtDescargaEfluentes = millis();                              // (7.5) Atualiza o tempo atual em milissegundos
         processo.etapaAtual = Processo::Etapa::RemovendoSedimentos;  // (-> 7.5) Muda a etapa do processo para "RemovendoSedimentos
@@ -920,13 +923,13 @@ void loop() {
     }
 
     if (processo.etapaAtual == Processo::Etapa::RemovendoSedimentos) {
-      if (millis() - dtDescargaEfluentes >= tempoDescargaEfluentes) {  // (7.6) Aguarda tempo de transferencia
-        tanqueAtivos.desligaAtuador(0);                                // (7.7) Desliga bomba
-        tanqueAtivos.desligaAtuador(5);                                // (7.7) Desliga solenoide
-        tanqueAtivos.ligaAtuador(1);                                   // (7.7) Liga Agitação
-        tanqueAtivos.ligaAtuador(4);                                   // (7.7) Liga dosador de sanitizante
-        dtDosagemSanitizante = millis();                               // (7.8) Atualiza temporizador de dosagem de sanitizante
-        processo.etapaAtual = Processo::Etapa::DosandoSanitizante;     // (-> 7.8) Muda etapa do processo para "DosandoSanitizante"
+      if ((millis() - dtDescargaEfluentes) >= tempoDescargaEfluentes) {  // (7.6) Aguarda tempo de transferencia
+        tanqueAtivos.desligaAtuador(0);                                  // (7.7) Desliga bomba
+        tanqueAtivos.desligaAtuador(5);                                  // (7.7) Desliga solenoide
+        tanqueAtivos.ligaAtuador(1);                                     // (7.7) Liga Agitação
+        tanqueAtivos.ligaAtuador(4);                                     // (7.7) Liga dosador de sanitizante
+        dtDosagemSanitizante = millis();                                 // (7.8) Atualiza temporizador de dosagem de sanitizante
+        processo.etapaAtual = Processo::Etapa::DosandoSanitizante;       // (-> 7.8) Muda etapa do processo para "DosandoSanitizante"
       }
     }
 
@@ -936,14 +939,15 @@ void loop() {
         tanqueAtivos.desligaAtuador(4);                                       // (8.2) Desliga o dosador de sanitizante
         dtAtivos = millis();                                                  // (8.3) Atualiza temporizador
         tanqueAtivos.ligaAtuador(6);                                          // (8.4) Aciona Solenoide de transferencia para o tanque final
+        tanqueAtivos.desligaAtuador(1);                                       // desliga agitação
         processo.etapaAtual = Processo::Etapa::PreparandoEsvaziamentoAtivos;  // (-> 8.4) Atualiza etapa do processo
       }
     }
 
     /* Transferencia para tanque final */
     if (processo.etapaAtual == Processo::Etapa::PreparandoEsvaziamentoAtivos) {  // Preparando para transferir água tratada para o tanque final
-      if (millis() - dtAtivos >= tempoDeVerificacao) {                           // (8.5) Se tempo de verificação atingido
-        if (tanqueFinal.isNivelBaixo()) {                                        // (8.6) Se tanque final em nível baixo
+      if ((millis() - dtAtivos) >= tempoDeVerificacao) {                         // (8.5) Se tempo de verificação atingido
+        if (!tanqueFinal.isNivelAlto()) {                                        // (8.6) Se tanque final em nível alto
           tanqueAtivos.ligaAtuador(0);                                           // (8.6) Liga bomba de transferencia
           processo.etapaAtual = Processo::Etapa::EsvaziandoTanqueAtivos;         // (-> 8.6) Muda etapa do processo para EsvaziandoTanqueAtivos
         }
@@ -951,7 +955,7 @@ void loop() {
     }
 
     if (processo.etapaAtual == Processo::Etapa::EsvaziandoTanqueAtivos) {  // Transferindo água tratada
-      if (tanqueFinal.isNivelAlto() || tanqueAtivos.isNivelBaixo()) {      // (9.1) Se tanque final em nível baixo
+      if ((tanqueFinal.isNivelAlto() || tanqueAtivos.isNivelBaixo())) {    // (9.1) Se tanque final em nível baixo
         dtFinal = millis();                                                // (9.2) Atualiza o temporizador
         processo.etapaAtual = Processo::Etapa::VerificTransferenciaFinal;  // (-> 9.2) Muda etapa do processo para VerificTransferenciaFinal
       }
@@ -960,7 +964,7 @@ void loop() {
     /* ----- Processo Tanque Final ----- */
     if (processo.etapaAtual == Processo::Etapa::VerificTransferenciaFinal) {  // Preparando para transferir água tratada para o tanque final
       if (tanqueFinal.isNivelAlto() || tanqueAtivos.isNivelBaixo()) {         // (9.3) Se nível do tanque de ativos baixo ou final alto
-        if (millis() - dtFinal >= tempoDeVerificacao) {                       // (9.4) Se tempo de verificação atingido
+        if ((millis() - dtFinal) >= tempoDeVerificacao) {                     // (9.4) Se tempo de verificação atingido
           tanqueAtivos.desligaAtuador(0);                                     // (9.4) Desliga bomba de transferencia PM2
           tanqueAtivos.desligaAtuador(6);                                     // (9.4) Desliga solenoide SV2
           tanqueFinal.ligaAtuador(0);                                         // (9.5) Liga mexedor RM2
@@ -972,14 +976,16 @@ void loop() {
     }
 
     if (processo.etapaAtual == Processo::Etapa::TratamentoUv) {  // Tratamento UV
-      if (millis() - dtFinal >= tempoTratamentoUv) {             // (9.6) Se tempo de tratamento mínimo atingido
+      if ((millis() - dtFinal) >= tempoTratamentoUv) {           // (9.6) Se tempo de tratamento mínimo atingido
         dtReinicio = millis();
         processo.etapaAtual = Processo::Etapa::Finalizado;  // (-> 9.7) Muda etapa do processo para Finalizado
       }
     }
 
     if (processo.etapaAtual == Processo::Etapa::Finalizado) {  // Tratamento UV
-      if (millis() - dtReinicio >= tempoReinicio) {            // (9.6) Se tempo de tratamento mínimo atingido
+      tanqueFinal.desligaAtuador(0);                           // (9.5) Liga mexedor RM2
+      tanqueFinal.desligaAtuador(1);                           // (9.5) Liga lampada UV
+      if ((millis() - dtReinicio) >= tempoReinicio) {          // (9.6) Se tempo de tratamento mínimo atingido
         processo.etapaAtual = Processo::Etapa::Inicial;        // (-> 9.7) Muda etapa do processo para Finalizado
       }
     }
