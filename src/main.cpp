@@ -22,10 +22,10 @@
 /***** Entradas Analógicas *****/
 // Sensores de turbidez
 #define PIN_TBDZ_ATIVOS 34  // Pino do sensor de turbidez da água inicial
-#define PIN_TBDZ_FINAL 36   // Pino do sensor de turbidez da água final
+#define PIN_TBDZ_FINAL 35   // Pino do sensor de turbidez da água final
 
 // Sensores de pH
-#define PIN_PH_ATIVOS 35  // Pino do sensor de pH da água tratada
+#define PIN_PH_ATIVOS 36  // Pino do sensor de pH da água tratada
 #define PIN_PH_FINAL 39   // Pino do sensor de pH da água final
 
 /***** Entradas Digitais *****/
