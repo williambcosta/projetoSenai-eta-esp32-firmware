@@ -129,19 +129,20 @@ TanqueTratamento tanqueFinal = TanqueTratamento(tempFinal, phFinal, ntuFinal, sa
 bool forcarReenvio = false;  // Indica se os alertas devem ser reenviados
 
 // Parâmetros de tempo (em milisegundos)
-int tempoDeVerificacao = 10;            // Tempo para verificar o nível dos tanques
-int tempoDosagemCoagulante = 10000;     // Tempo total de dosagem do coagulante
-int tempoDosagemAlcalinizante = 10000;  // Tempo de dosagem do alcalinizante
-int tempoDosagemSanitizante = 10000;    // Tempo de dosagem do sanitizante
-int tempoPausaDosagem = 5000;           // Tempo que determina quando a dosagem será pausada para homogeneizar os quimicos com a agua
-int tempoHomogeneizacao = 5000;         // Tempo após dosagem de quimica para homogeneização da agua antes de nova medição de parâmetros
-int tempoDescargaEfluentes = 10000;     // Tempo que a bomba de transferencia do tanque de ativos fica ligada ao esvaziar o decantado para o tanque de efluentes
-int tempoCoagulacao = 30000;            // Tempo de espera para que a coagulação aconteça
-int tempoTratamentoUv = 30000;          // Tempo mínimo de espera para que o tratamento UV seja efetivo
-int tempoUpdate = 1000;                 // Tempo de atualização da telemetria enviada ao broker MQTT
-int tempoReinicio = 5000;               // Tempo de espera para que o ciclo seja reiniciado após a finalização
-int tempoEmPausaVerificacaoPh = 0;      // Variável que acumula o tempo de dosagem do coagulante caso a dosagem seja pausada para homogeneização da água
-int tempoUpdateSaidas = 100;            // Tempo de atualização das saídas digitais do registrador de deslocamento
+int tempoDeVerificacao = 10;           // Tempo para verificar o nível dos tanques
+int tempoDosagemCoagulante = 50000;    // Tempo total de dosagem do coagulante
+int tempoDosagemAlcalinizante = 5000;  // Tempo de dosagem do alcalinizante
+int tempoDosagemSanitizante = 2000;    // Tempo de dosagem do sanitizante
+int tempoPausaDosagem = 10000;         // Tempo que determina quando a dosagem será pausada para homogeneizar os quimicos com a agua
+int tempoHomogeneizacao = 5000;        // Tempo após dosagem de quimica para homogeneização da agua antes de nova medição de parâmetros
+int tempoHomogCoagulante = 120000;     // Tempo após dosagem de coagulante para homogeneização da agua antes de aguardar a decantação
+int tempoDescargaEfluentes = 10000;    // Tempo que a bomba de transferencia do tanque de ativos fica ligada ao esvaziar o decantado para o tanque de efluentes
+int tempoCoagulacao = 420000;          // Tempo de espera para que a coagulação aconteça
+int tempoTratamentoUv = 30000;         // Tempo mínimo de espera para que o tratamento UV seja efetivo
+int tempoUpdate = 1000;                // Tempo de atualização da telemetria enviada ao broker MQTT
+int tempoReinicio = 5000;              // Tempo de espera para que o ciclo seja reiniciado após a finalização
+int tempoUpdateSaidas = 100;           // Tempo de atualização das saídas digitais do registrador de deslocamento
+int tempoEmPausaVerificacaoPh = 0;     // Variável que acumula o tempo de dosagem do coagulante caso a dosagem seja pausada para homogeneização da água
 
 // Temporizadores
 unsigned long dtDosagemCoagulante = 0;     // Tempo percorrido de dosagem de coagulante
@@ -906,7 +907,7 @@ void loop() {
 
     /* Preparo para Coagulação */
     if (processo.etapaAtual == Processo::Etapa::PreparaCoagulacao) {  // Inicio da coagulação
-      if ((millis() - dtCoagulacao) >= tempoHomogeneizacao) {         // (6.1) Mantém o agitador ligado pelo tempo definido para homogeneização
+      if ((millis() - dtCoagulacao) >= tempoHomogCoagulante) {        // (6.1) Mantém o agitador ligado pelo tempo definido para homogeneização
         dtCoagulacao = millis();                                      // (6.2) Atualiza o tempo atual em milissegundos
         tanqueAtivos.desligaAtuador(1);                               // (6.3) Desliga o mexedor RM1 para aguardar a coagulação dos sólidos
         processo.etapaAtual = Processo::Etapa::Decantacao;            // (-> 6.4) Muda a etapa do processo para "Coagulação"
