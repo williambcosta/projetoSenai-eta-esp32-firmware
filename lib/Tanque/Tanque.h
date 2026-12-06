@@ -1,9 +1,9 @@
 #ifndef TANQUE_H
 #define TANQUE_H
 
-#include <Arduino.h>
+//#include <Arduino.h>
 
-#include <vector>
+//#include <vector>
 
 #include "SaidaDigital.h"
 
