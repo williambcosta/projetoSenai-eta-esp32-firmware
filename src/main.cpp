@@ -136,11 +136,12 @@ int tempoDosagemSanitizante = 10000;    // Tempo de dosagem do sanitizante
 int tempoPausaDosagem = 5000;           // Tempo que determina quando a dosagem será pausada para homogeneizar os quimicos com a agua
 int tempoHomogeneizacao = 5000;         // Tempo após dosagem de quimica para homogeneização da agua antes de nova medição de parâmetros
 int tempoDescargaEfluentes = 10000;     // Tempo que a bomba de transferencia do tanque de ativos fica ligada ao esvaziar o decantado para o tanque de efluentes
-int tempoCoagulacao = 30000;           // Tempo de espera para que a coagulação aconteça
-int tempoTratamentoUv = 30000;         // Tempo mínimo de espera para que o tratamento UV seja efetivo
+int tempoCoagulacao = 30000;            // Tempo de espera para que a coagulação aconteça
+int tempoTratamentoUv = 30000;          // Tempo mínimo de espera para que o tratamento UV seja efetivo
 int tempoUpdate = 1000;                 // Tempo de atualização da telemetria enviada ao broker MQTT
 int tempoReinicio = 5000;               // Tempo de espera para que o ciclo seja reiniciado após a finalização
 int tempoEmPausaVerificacaoPh = 0;      // Variável que acumula o tempo de dosagem do coagulante caso a dosagem seja pausada para homogeneização da água
+int tempoUpdadeSaidas = 1000;           // Tempo de atualização das saídas digitais do registrador de deslocamento
 
 // Temporizadores
 unsigned long dtDosagemCoagulante = 0;     // Tempo percorrido de dosagem de coagulante
@@ -155,7 +156,8 @@ unsigned long dtCoagulacao = 0;            // Tempo percorrido de coagulação d
 unsigned long dtPausaDosagem = 0;          // Tempo percorrido de pausa de dosagem para homogeneização da água
 unsigned long dtUpdate = 0;                // Tempo percorrido de atualização da telemetria
 unsigned long dtReinicio = 0;              // Tempo percorrido para a reinicialização do ciclo
-// unsigned long dt = 0;                      // Tempo de duração de uma interação inteira de loop
+unsigned long dtUpdateSaidas = 0;          // Tempo percorrido de atualização das saídas digitais do registrador de deslocamento
+// unsigned long dt = 0;                   // Tempo de duração de uma interação inteira de loop
 
 // Parâmetros das caracteristicas da água
 float histerese = 0.3f;            // Histerese para verificação de ph
@@ -349,6 +351,13 @@ void enviaTelemetria() {
 /***** LOOP PRINCIPAL **********************************************************************************************/
 void loop() {
   // dt = millis();
+
+  // Atualiza as saídas digitais do registrador de deslocamento a cada tempoUpdadeSaidas. Garante que interferencias externas não alterem o estado 
+  // das saídas digitais do registrador de deslocamento
+  // if ((millis() - dtUpdateSaidas) >= tempoUpdadeSaidas) {
+  //   ShiftRegister::Instance().atualizarSaidas();
+  //   dtUpdateSaidas = millis();
+  // }
 
   /******************************************/
   /***** Envio de mensagens *****************/
