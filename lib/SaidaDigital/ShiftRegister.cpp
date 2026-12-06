@@ -2,9 +2,9 @@
  * Implementação da classe ShiftRegister para controle de registradores de deslocamento.
  */
 
-#include <Arduino.h>
-
 #include "ShiftRegister.h"
+
+#include <Arduino.h>
 
 // Retorna a instância única da classe ShiftRegister
 ShiftRegister& ShiftRegister::Instance() {
@@ -43,7 +43,7 @@ void ShiftRegister::setSaida(uint8_t byteIndex, uint8_t bitIndex, bool valor) {
 
   // Se a atualização automática estiver habilitada, atualiza os pinos de saída do registrador de deslocamento
   if (autoAtualizacao) {
-    atualizarSaidas();
+    atualizarSaidas(true);
   }
 }
 
@@ -56,18 +56,20 @@ void ShiftRegister::setSaida(std::string saida, bool valor) {
 }
 
 // Atualiza os pinos de saída do registrador de deslocamento com os valores armazenados no array de dados
-void ShiftRegister::atualizarSaidas() {
-  Serial.println("=================================");
-  for (int n = 0; n < 2; n++) {
-    Serial.print("U");
-    Serial.print(n + 1);
-    Serial.print(": ");
-    for (int m = 0; m < 8; m++) {
-      Serial.print(!!((dados[n] << m) & 0x80));
+void ShiftRegister::atualizarSaidas(bool mostraLog) {
+  if (mostraLog) {
+    Serial.println("\nAtualizando saídas do registrador de deslocamento...");
+    Serial.print("=================================");
+    for (int n = 0; n < 2; n++) {
+      Serial.print("\nU");
+      Serial.print(n + 1);
+      Serial.print(": ");
+      for (int m = 0; m < 8; m++) {
+        Serial.print(!!((dados[n] << m) & 0x80));
+      }
     }
-    Serial.println("\n");
+    Serial.println("\n=================================");
   }
-  Serial.print("=================================");
 
   digitalWrite(latchPin, LOW);  // Coloca o pino de latch em LOW para iniciar a atualização dos pinos de saída
 

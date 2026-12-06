@@ -18,6 +18,7 @@
 #define SHIFT_REGISTER_H
 
 #include <Arduino.h>
+
 #include <string>
 
 class ShiftRegister {
@@ -50,7 +51,7 @@ class ShiftRegister {
   void setAutoAtualizacao(bool autoAtualizacao);                                   // Define se as saídas devem ser atualizadas automaticamente após cada alteração
   void setSaida(uint8_t byteIndex, uint8_t bitIndex, bool valor);                  // Define o estado de uma saída específica no registrador de deslocamento
   void setSaida(std::string saida, bool valor);                                    // Define o estado de uma saída específica no registrador de deslocamento usando a notação "x.y" sendo x o byte e y o bit
-  void atualizarSaidas();                                                          // Atualiza os pinos de saída do registrador de deslocamento com os valores armazenados no array de dados
+  void atualizarSaidas(bool mostraLog = false);                                    // Atualiza os pinos de saída do registrador de deslocamento com os valores armazenados no array de dados
   void habilitaSaidas();                                                           // Altera o estado do pino OE do micro controlador para habilitar as saídas
   void desabilitaSaidas();                                                         // Altera o estado do pino OE do micro controlador para desabilitar as saídas
   bool isAtuado(uint8_t byteIndex, uint8_t bitIndex);                              // Verifica se uma saída específica está atuada (ligada)

@@ -3,7 +3,7 @@
 #include <Arduino.h>
 #include <ArduinoJson.h>
 #include <WiFi.h>
-//#include <time.h>
+// #include <time.h>
 
 #include <vector>
 
@@ -141,7 +141,7 @@ int tempoTratamentoUv = 30000;          // Tempo mínimo de espera para que o tr
 int tempoUpdate = 1000;                 // Tempo de atualização da telemetria enviada ao broker MQTT
 int tempoReinicio = 5000;               // Tempo de espera para que o ciclo seja reiniciado após a finalização
 int tempoEmPausaVerificacaoPh = 0;      // Variável que acumula o tempo de dosagem do coagulante caso a dosagem seja pausada para homogeneização da água
-int tempoUpdadeSaidas = 1000;           // Tempo de atualização das saídas digitais do registrador de deslocamento
+int tempoUpdateSaidas = 100;            // Tempo de atualização das saídas digitais do registrador de deslocamento
 
 // Temporizadores
 unsigned long dtDosagemCoagulante = 0;     // Tempo percorrido de dosagem de coagulante
@@ -352,12 +352,12 @@ void enviaTelemetria() {
 void loop() {
   // dt = millis();
 
-  // Atualiza as saídas digitais do registrador de deslocamento a cada tempoUpdadeSaidas. Garante que interferencias externas não alterem o estado 
+  // Atualiza as saídas digitais do registrador de deslocamento a cada tempoUpdadeSaidas. Garante que interferencias externas não alterem o estado
   // das saídas digitais do registrador de deslocamento
-  // if ((millis() - dtUpdateSaidas) >= tempoUpdadeSaidas) {
-  //   ShiftRegister::Instance().atualizarSaidas();
-  //   dtUpdateSaidas = millis();
-  // }
+  if ((millis() - dtUpdateSaidas) >= tempoUpdateSaidas) {
+    ShiftRegister::Instance().atualizarSaidas();
+    dtUpdateSaidas = millis();
+  }
 
   /******************************************/
   /***** Envio de mensagens *****************/
@@ -947,15 +947,15 @@ void loop() {
       if ((millis() - dtDosagemSanitizante) >= tempoDosagemSanitizante) {     // (8.1) Se o tempo total de dosagem do sanitizante for alcançado
         tanqueAtivos.desligaAtuador(4);                                       // (8.2) Desliga o dosador de sanitizante
         dtAtivos = millis();                                                  // (8.3) Atualiza temporizador
-        tanqueAtivos.ligaAtuador(6);                                          // (8.4) Aciona Solenoide de transferencia para o tanque final
-        tanqueAtivos.desligaAtuador(1);                                       // desliga agitação
         processo.etapaAtual = Processo::Etapa::PreparandoEsvaziamentoAtivos;  // (-> 8.4) Atualiza etapa do processo
       }
     }
 
     /* Transferencia para tanque final */
     if (processo.etapaAtual == Processo::Etapa::PreparandoEsvaziamentoAtivos) {  // Preparando para transferir água tratada para o tanque final
-      if ((millis() - dtAtivos) >= tempoDeVerificacao) {                         // (8.5) Se tempo de verificação atingido
+      if ((millis() - dtAtivos) >= tempoHomogeneizacao) {                        // (8.5) Se tempo de verificação atingido
+        tanqueAtivos.desligaAtuador(1);                                          // desliga agitação
+        tanqueAtivos.ligaAtuador(6);                                             // (8.4) Aciona Solenoide de transferencia para o tanque final
         if (!tanqueFinal.isNivelAlto()) {                                        // (8.6) Se tanque final em nível alto
           tanqueAtivos.ligaAtuador(0);                                           // (8.6) Liga bomba de transferencia
           processo.etapaAtual = Processo::Etapa::EsvaziandoTanqueAtivos;         // (-> 8.6) Muda etapa do processo para EsvaziandoTanqueAtivos
