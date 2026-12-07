@@ -30,38 +30,36 @@
 #include <Arduino.h>
 
 // Construtor padrão: define apenas o pino do sensor e mantém a calibração padrão.
-SensorPH::SensorPH(uint8_t pinoPH) {
-  this->pinoPH = pinoPH;
-}
+SensorPH::SensorPH(uint8_t pinoPH) { this->pinoPH = pinoPH; }
 
 // Construtor completo: configura o pino, a quantidade de amostras e os pontos de calibração.
-SensorPH::SensorPH(uint8_t pinoPH,
+SensorPH::SensorPH(uint8_t  pinoPH,
                    uint16_t amostras,
-                   float valorPhAcido,
-                   float adcPhAcido,
-                   float adcPhNeutro,
-                   float valorPhAlcalino,
-                   float adcPhAlcalino)
+                   float    valorPhAcido,
+                   float    adcPhAcido,
+                   float    adcPhNeutro,
+                   float    valorPhAlcalino,
+                   float    adcPhAlcalino)
     : SensorPH(pinoPH) {
-  this->amostras = amostras;
-  this->valorPhAcido = valorPhAcido;
-  this->adcPhAcido = adcPhAcido;
-  this->adcPhNeutro = adcPhNeutro;
+  this->amostras        = amostras;
+  this->valorPhAcido    = valorPhAcido;
+  this->adcPhAcido      = adcPhAcido;
+  this->adcPhNeutro     = adcPhNeutro;
   this->valorPhAlcalino = valorPhAlcalino;
-  this->adcPhAlcalino = adcPhAlcalino;
+  this->adcPhAlcalino   = adcPhAlcalino;
 }
 
 // Realiza a leitura do sensor por amostragem, calcula a média e atualiza o valor de pH.
 void SensorPH::calculaPH() {
   float adcRecebido = 0.0f;  // Valor instantâneo lido no pino analógico do ESP32
-  float somatoria = 0.0f;    // Acumulador das leituras para o cálculo da média
-  float slope = 0.0f;        // Inclinação da reta de conversão (ácida ou alcalina)
+  float somatoria   = 0.0f;  // Acumulador das leituras para o cálculo da média
+  float slope       = 0.0f;  // Inclinação da reta de conversão (ácida ou alcalina)
 
   // Executa várias leituras consecutivas para reduzir ruídos e estabilizar a medição.
   for (uint16_t i = 0; i < amostras; i++) {
-    adcRecebido = analogRead(pinoPH);  // Lê o valor bruto do ADC no pino do sensor
-    somatoria += adcRecebido;          // Soma a leitura atual ao total acumulado
-    delay(2);                          // Pausa de 2 ms para estabilização entre leituras
+    adcRecebido  = analogRead(pinoPH);  // Lê o valor bruto do ADC no pino do sensor
+    somatoria   += adcRecebido;         // Soma a leitura atual ao total acumulado
+    delay(2);                           // Pausa de 2 ms para estabilização entre leituras
   }
 
   // Calcula a média aritmética das leituras coletadas.
