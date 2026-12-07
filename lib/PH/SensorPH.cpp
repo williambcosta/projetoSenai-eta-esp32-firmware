@@ -57,6 +57,10 @@ void SensorPH::calculaPH() {
 
   float leituraMedia = somatoria / amostras;  // Realiza a média entre os valores lidos
 
+  // Exibe no console serial a leitura média do sensor de ph, para fins de depuração e monitoramento.
+  Serial.print("\n[SensorPH - calculaPH] Leitura média do sensor de ph: ");
+  Serial.println(leituraMedia);
+
   // Calcula o slope com base na leitura média e nos valores de referência para soluções tampão ácida e alcalina.
   if (leituraMedia < adcPhNeutro) {  // Caso a solução seja alcalina
     slope = (valorPhAlcalino - 7.0f) / (adcPhAlcalino - adcPhNeutro);

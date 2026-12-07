@@ -44,6 +44,10 @@ void SensorTurbidez::calculaNTU() {
   // Realiza a média entre os valores lidos
   float leituraMedia = somatoria / amostras;
 
+  // Exibe no console serial a leitura média do sensor de turbidez, para fins de depuração e monitoramento.
+  Serial.print("\n[SensorTurbidez - calculaNTU] Leitura média do sensor de turbidez: ");
+  Serial.println(leituraMedia);
+
   if (leituraMedia < minTensao) {  // Se a leitura for menor que a tansão minima enviada pelo sensor
     ntu = 1000.0f;                 // fixa o valor de ntu em 1000, indicando que a água esta turva
 
