@@ -1,79 +1,92 @@
 /*
- * Classe responsável por ler o valor enviado pelo sensor de PH e interpretar o valor para determinar o PH do fluido.
+ * Classe responsável por ler o sinal analógico do módulo de pH, calcular a média de
+ * múltiplas amostras e converter o valor ADC obtido em pH.
  *
- * É importante a calibração do sensor antes da utilização. Para isso é necessário conectar o pino central do conector
- * BNC e sua parte externa. Esse procedimento força a saída do módulo a um valor fixo, que deve estar próximo de 2,5V.
- * Esse valor representa PH neutro (7). Com a conexão feita, basta ajustar o trimpot do módulo do sensor até que se consiga
- * um valor próximo de 2,5.
+ * 1. Calibração de offset (ponto neutro):
+ *    Antes de usar o sensor, conecte o pino central do conector BNC à sua
+ *    blindagem externa (curto-circuito). Isso força a saída do módulo para um
+ *    valor fixo próximo de 2,5 V (equivalente ao pH neutro = 7,0). Ajuste o
+ *    trimpot do módulo até atingir aproximadamente 2,5 V.
  *
- * A utilização de soluções tampão é recomendada para uma calibração mais precisa. Lendo o valor na entrada analógica do microcontrolador, para
- * solução tampão ácida (PH 4) e solução tampão alcalina (PH 10), assim como solução neutra. Esses valores devem ser referenciados na
- * criação do objeto da classe SensorPH, para que o cálculo do PH seja mais preciso.
+ * 2. Calibração com soluções tampão:
+ *    Para maior precisão, meça as leituras analógicas (ADC) em soluções tampão
+ *    ácida (pH 4), neutra (pH 7) e alcalina (pH 10) e informe esses valores ao
+ *    instanciar a classe SensorPH.
  *
- * Outro ponto importante é ajustar a tensão para que o valor máximo enviado pelo sensor não seja superior a tensão máxima
- * esperada no pino do microcontrolador. Para isso é necessário um divisor de tensão, que pode ser feito com dois resistores.
- * A tensão máxima esperada é de 3,3V, que representa PH 0.
+ * 3. Proteção de tensão no ESP32:
+ *    Utilize um divisor resistivo na saída do módulo para garantir que a
+ *    tensão máxima aplicada ao pino analógico não ultrapasse 3,3 V (tensão
+ *    máxima esperada pelo ESP32, próxima ao pH 0).
  *
- * Um valor de slope é calculado separadamente para os valores ácidos e alcalinos, pois o sensor E201-C possui uma curva de resposta não linear,
- * o que pode causar desvio significativo ao ler valores extremos de PH. O cálculo do slope é feito com base na diferença entre a leitura média
- * do sensor e a leitura de referência para PH neutro (7), multiplicada pelo fator de conversão, que é determinado pela diferença entre os valores
- * de referência para soluções tampão ácida e alcalina.
- *
+ * 4. Cálculo do pH por trechos (slopes separados):
+ *    Como o sensor E201-C possui curva de resposta não linear nos extremos, o
+ *    cálculo usa dois slopes a partir do ponto neutro (pH 7,0): um para a
+ *    faixa ácida e outro para a faixa alcalina, definidos com base nas leituras
+ *    de referência das soluções tampão.
  */
-
-#include <Arduino.h>
 
 #include "SensorPH.h"
 
+#include <Arduino.h>
+
+// Construtor padrão: define apenas o pino do sensor e mantém a calibração padrão.
 SensorPH::SensorPH(uint8_t pinoPH) {
   this->pinoPH = pinoPH;
 }
 
-SensorPH::SensorPH(uint8_t pinoPH, uint16_t amostras, float valorPhAcido, float adcPhAcido, float adcPhNeutro, float valorPhAlcalino, float adcPhAlcalino) : SensorPH(pinoPH) {
+// Construtor completo: configura o pino, a quantidade de amostras e os pontos de calibração.
+SensorPH::SensorPH(uint8_t pinoPH,
+                   uint16_t amostras,
+                   float valorPhAcido,
+                   float adcPhAcido,
+                   float adcPhNeutro,
+                   float valorPhAlcalino,
+                   float adcPhAlcalino)
+    : SensorPH(pinoPH) {
   this->amostras = amostras;
   this->valorPhAcido = valorPhAcido;
   this->adcPhAcido = adcPhAcido;
-
   this->adcPhNeutro = adcPhNeutro;
-
   this->valorPhAlcalino = valorPhAlcalino;
   this->adcPhAlcalino = adcPhAlcalino;
 }
 
-// Calcula o valor de ph tendo como base o valor retornado pelo sensor
+// Realiza a leitura do sensor por amostragem, calcula a média e atualiza o valor de pH.
 void SensorPH::calculaPH() {
-  float adcRecebido = 0.0f;  // Varrável auxiliar que armazena o valor recebido no pino do esp32
-  float somatoria = 0.0f;    // Variável auxiliar que armazena a somatória dos valores para posteriormente calcular a média
-  float slope = 0.0f;       // Variável auxiliar que é utilizado para calcular o valor de PH a partir do valor lido
+  float adcRecebido = 0.0f;  // Valor instantâneo lido no pino analógico do ESP32
+  float somatoria = 0.0f;    // Acumulador das leituras para o cálculo da média
+  float slope = 0.0f;        // Inclinação da reta de conversão (ácida ou alcalina)
 
-  // Realiza várias leituras do sensor, somando os resultados, para estimar a média.
-  // Isso ajuda a reduzir o ruído e obter uma leitura mais precisa.
+  // Executa várias leituras consecutivas para reduzir ruídos e estabilizar a medição.
   for (uint16_t i = 0; i < amostras; i++) {
-    adcRecebido = (analogRead(pinoPH));  // Valor lido no pino do ESP32
-
-    somatoria += adcRecebido;  // Soma o valor atual ao total
-    delay(2);                  // Pequena pausa entre as leituras para estabilizar o sensor.
+    adcRecebido = analogRead(pinoPH);  // Lê o valor bruto do ADC no pino do sensor
+    somatoria += adcRecebido;          // Soma a leitura atual ao total acumulado
+    delay(2);                          // Pausa de 2 ms para estabilização entre leituras
   }
 
-  float leituraMedia = somatoria / amostras;  // Realiza a média entre os valores lidos
+  // Calcula a média aritmética das leituras coletadas.
+  float leituraMedia = somatoria / amostras;
 
-  // Exibe no console serial a leitura média do sensor de ph, para fins de depuração e monitoramento.
+  // Exibe a leitura média no monitor serial para depuração e calibração.
   Serial.print("\n[SensorPH - calculaPH] Leitura média do sensor de ph: ");
   Serial.println(leituraMedia);
 
-  // Calcula o slope com base na leitura média e nos valores de referência para soluções tampão ácida e alcalina.
-  if (leituraMedia < adcPhNeutro) {  // Caso a solução seja alcalina
+  // Determina o slope conforme a faixa da leitura média em relação ao ADC neutro
+  // (neste módulo, valores abaixo de adcPhNeutro representam soluções alcalinas).
+  if (leituraMedia < adcPhNeutro) {
+    // Faixa alcalina (pH > 7,0)
     slope = (valorPhAlcalino - 7.0f) / (adcPhAlcalino - adcPhNeutro);
-  } else {  // Caso ácida
+  } else {
+    // Faixa ácida ou neutra (pH <= 7,0)
     slope = (7.0f - valorPhAcido) / (adcPhNeutro - adcPhAcido);
   }
 
-  ph = 7.0f + (slope * (leituraMedia - adcPhNeutro));  // Atualiza o valor de ph
+  // Calcula o pH final aplicando a equação da reta a partir do ponto neutro.
+  ph = 7.0f + (slope * (leituraMedia - adcPhNeutro));
 }
 
-// Retorna o valor de PH calculado
+// Atualiza a leitura do sensor e retorna o valor de pH calculado.
 float SensorPH::getPH() {
   calculaPH();
-
   return ph;
 }
