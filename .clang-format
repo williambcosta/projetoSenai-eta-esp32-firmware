@@ -1,0 +1,30 @@
+# Baseado no Google C++ Style Guide com alinhamentos para facilitar a leitura
+BasedOnStyle: Google
+
+# Limite de coluna ampliado de 80 para 110 para evitar quebras desnecessárias
+# em comentários alinhados e tabelas de inicialização
+ColumnLimit: 110
+
+# Alinhamento de macros (#define), declarações, atribuições e comentários
+AlignConsecutiveMacros:
+  Enabled: true
+AlignConsecutiveDeclarations:
+  Enabled: true
+  AcrossEmptyLines: false
+  AcrossComments: false
+  AlignFunctionDeclarations: false
+AlignConsecutiveAssignments:
+  Enabled: true
+  AlignCompound: true
+  PadOperators: true
+  AcrossEmptyLines: false
+  AcrossComments: false
+AlignTrailingComments:
+  Kind: Always
+  OverEmptyLines: 1
+
+# Alinhamento em colunas para arrays de structs (ex.: tabela de alertas)
+AlignArrayOfStructures: Left
+
+# Evita empacotar vários parâmetros na mesma linha quando houver quebra
+BinPackParameters: false
