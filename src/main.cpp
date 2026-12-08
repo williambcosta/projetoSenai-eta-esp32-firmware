@@ -675,7 +675,7 @@ void loop() {
   }
 
   // Tanque ativos
-  if ((tanqueAtivos.isNivelBaixo()) &&
+  if ((tanqueFinal.isNivelAlto()) &&
       (tanqueAtivos.isAtuadorLigado(0) ||
        tanqueAtivos.isAtuadorLigado(1) ||
        tanqueAtivos.isAtuadorLigado(2) ||
