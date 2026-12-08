@@ -66,7 +66,9 @@ void SensorPH::calculaPH() {
   float leituraMedia = somatoria / amostras;
 
   // Exibe a leitura média no monitor serial para depuração e calibração.
-  Serial.print("\n[SensorPH - calculaPH] Leitura média do sensor de ph: ");
+  Serial.print("\n[SensorPH - calculaPH] Leitura média do sensor de ph no pino ");
+  Serial.print(pinoPH);
+  Serial.print(": ");
   Serial.println(leituraMedia);
 
   // Determina o slope conforme a faixa da leitura média em relação ao ADC neutro

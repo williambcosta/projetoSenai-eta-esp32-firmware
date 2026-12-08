@@ -45,7 +45,9 @@ void SensorTurbidez::calculaNTU() {
   float leituraMedia = somatoria / amostras;
 
   // Exibe no console serial a leitura média do sensor de turbidez, para fins de depuração e monitoramento.
-  Serial.print("\n[SensorTurbidez - calculaNTU] Leitura média do sensor de turbidez: ");
+  Serial.print("\n[SensorTurbidez - calculaNTU] Leitura média do sensor de turbidez no pino ");
+  Serial.print(pinoTurbidez);
+  Serial.print(": ");
   Serial.println(leituraMedia);
 
   if (leituraMedia < minTensao) {  // Se a leitura for menor que a tansão minima enviada pelo sensor
