@@ -59,7 +59,7 @@ void SensorPH::calculaPH() {
   for (uint16_t i = 0; i < amostras; i++) {
     adcRecebido  = analogRead(pinoPH);  // Lê o valor bruto do ADC no pino do sensor
     somatoria   += adcRecebido;         // Soma a leitura atual ao total acumulado
-    delay(2);                           // Pausa de 2 ms para estabilização entre leituras
+    delay(2);                           // Pausa de 1 ms para estabilização entre leituras
   }
 
   // Calcula a média aritmética das leituras coletadas.

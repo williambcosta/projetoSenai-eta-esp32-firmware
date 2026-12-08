@@ -95,8 +95,8 @@ Tanque tanqueEfluentes = Tanque(saidasEfluentes, PIN_SNA_EFLU, PIN_SNB_EFLU);
 /********* TANQUE DE ATIVOS ****************************************************************************************/
 // Sensores
 SensorTemperatura tempAtiv = SensorTemperatura(PIN_TEMP_ATIVOS);                        // Temperatura
-SensorTurbidez ntuAtiv = SensorTurbidez(PIN_TBDZ_ATIVOS, 5, 2.0f, 0.0f);                // Turbidez
-SensorPH phAtivos = SensorPH(PIN_PH_ATIVOS, 5, 4.0f, 3705.5, 3105.0f, 10.0f, 2684.0f);  // Ph
+SensorTurbidez ntuAtiv = SensorTurbidez(PIN_TBDZ_ATIVOS, 5, 1.6f, 0.0f);                // Turbidez
+SensorPH phAtivos = SensorPH(PIN_PH_ATIVOS, 5, 4.0f, 3150.5, 2800.0f, 10.0f, 2600.0f);  // Ph
 
 // Atuadores
 std::vector<SaidaDigital> saidasAtivos = {
@@ -116,8 +116,8 @@ TanqueTratamento tanqueAtivos = TanqueTratamento(tempAtiv, phAtivos, ntuAtiv, sa
 /*********** TANQUE FINAL ******************************************************************************************/
 // Sensores
 SensorTemperatura tempFinal = SensorTemperatura(PIN_TEMP_FINAL);                      // Temperatura
-SensorTurbidez ntuFinal = SensorTurbidez(PIN_TBDZ_FINAL, 5, 2.0f, 0.0f);              // Turbidez
-SensorPH phFinal = SensorPH(PIN_PH_FINAL, 5, 4.0f, 3705.5, 3105.0f, 10.0f, 2684.0f);  // Ph
+SensorTurbidez ntuFinal = SensorTurbidez(PIN_TBDZ_FINAL, 5, 1.6f, 0.0f);              // Turbidez
+SensorPH phFinal = SensorPH(PIN_PH_FINAL, 20, 4.0f, 3150.2, 2900.2f, 10.0f, 2547.0f);  // Ph
 
 // Atuadores
 std::vector<SaidaDigital> saidasFinal = {SaidaDigital(PIN_RM2_FINAL, LOW), SaidaDigital(PIN_LAMPADA_H1)};
